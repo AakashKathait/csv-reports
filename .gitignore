@@ -10,3 +10,6 @@ backend/data/
 # Local env files; .env.example documents the variables
 .env*
 !.env.example
+
+# Overrides the global ignore of requirements.txt; Render needs it to build
+!backend/requirements.txt
