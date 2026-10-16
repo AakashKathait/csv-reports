@@ -1,0 +1,12 @@
+.DS_Store
+
+# Python
+backend/.venv/
+__pycache__/
+
+# Uploaded datasets: temporary user data, never commit
+backend/data/
+
+# Local env files; .env.example documents the variables
+.env*
+!.env.example

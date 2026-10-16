@@ -1,0 +1,21 @@
+# Render Blueprint for the FastAPI backend. In Render: New → Blueprint → pick this repo.
+services:
+  - type: web
+    runtime: docker
+    name: csv-reports-api
+    plan: free
+    # Closest Render region to India; change before the first deploy if your team is elsewhere
+    region: singapore
+    rootDir: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Your Vercel site, e.g. https://csv-reports.vercel.app (comma-separate several)
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATASET_TTL_HOURS
+        value: "24"
+      - key: MAX_UPLOAD_MB
+        value: "20"
