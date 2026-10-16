@@ -55,7 +55,9 @@ In Render, open the service → **Environment**, and set:
 - `CORS_ORIGINS` = your Vercel URL, e.g. `https://csv-reports.vercel.app` (comma-separate
   several, with no trailing slashes).
 - Optional, so Vercel preview deployments work too: add `CORS_ORIGIN_REGEX` =
-  `https://<vercel-project-name>(-[a-z0-9-]+)?\.vercel\.app`
+  `https://<vercel-project-name>-[a-z0-9-]+-<vercel-team-slug>\.vercel\.app`. Ending with your
+  team slug matches only your own previews, not other people's projects with similar names.
+  This deployment uses `https://csv-reports-[a-z0-9-]+-aakash-1330\.vercel\.app`.
 
 Save; Render redeploys the backend.
 
