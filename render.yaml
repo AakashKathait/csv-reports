@@ -6,9 +6,10 @@ services:
     plan: free
     # Closest Render region to India; change before the first deploy if your team is elsewhere
     region: singapore
+    # Docker paths are relative to rootDir
     rootDir: ./backend
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
