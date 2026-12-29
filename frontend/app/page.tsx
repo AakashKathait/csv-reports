@@ -5,10 +5,10 @@ export default function Home() {
     <div className="w-full flex-1">
       <div className="w-full h-64 flex flex-col items-center justify-center gap-2 px-4 text-center">
         <h1 className="text-4xl font-semibold">
-          Custom Reports
+          CSV Reports
         </h1>
         <p className="text-muted-foreground">
-          Upload a CSV and turn it into a report.
+          Build interactive charts and see the Python behind them.
         </p>
       </div>
       <div className="w-full flex items-center justify-center p-4">

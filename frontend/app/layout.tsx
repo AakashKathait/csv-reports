@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 export const metadata: Metadata = {
-  title: "Custom Reports",
+  title: "CSV Reports",
   description: "Upload a data CSV and create your custom report",
 };
 
