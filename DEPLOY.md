@@ -5,7 +5,7 @@
 Import this repository as two projects. Both deploy from `main`. No external keep-alive job is required.
 
 1. **API** — Choose the FastAPI preset and `backend/` root. Connect a dedicated **private** Blob store in the function region. Give the API access via the Vercel storage integration. Keep all storage credentials server-side. Use separate stores for untrusted previews or disable their access to production data.
-2. **Origins** — Set `CORS_ORIGINS` on the API to the comma-separated list of allowed frontend origins without trailing slashes. The public demos use `https://csv-reports.vercel.app` and `https://csv-reports-aakash.vercel.app`.
+2. **Origins** — Set `CORS_ORIGINS` on the API to the comma-separated list of allowed frontend origins without trailing slashes. The primary site is `https://csv-reports-aakash.vercel.app`. Keep the previous origin in the allowlist while older links are still in use.
 3. **Cleanup** — Set a high-entropy `CRON_SECRET` for API production. The daily job in `backend/vercel.json` calls `/internal/cleanup` with a bearer token. It removes expired data and incomplete uploads older than an hour. The default access period is 24 hours from upload or reuse. Physical deletion follows at the next successful sweep. Direct access without authorization should return 403.
 4. **Web** — Choose the Next.js preset and `frontend/` root. Set `NEXT_PUBLIC_API_URL` to the API origin and `NEXT_PUBLIC_CHUNK_UPLOADS=true`, then build. The primary deployment uses `/report-api` as a same-origin prefix. Its Vercel project rewrite maps `^/report-api/(datasets(?:/.*)?)$` to `https://csv-reports-api-aakash.vercel.app/$1`. The original demo uses the same API directly. Use the origin option for new deployments.
 5. **Verify** — Open `/health`, upload a sample CSV, preview it and generate a chart. Repeat with a file over 4.5 MB to exercise multiple requests. Upload the same file again to check reuse. Export a PDF and confirm it includes the chart and Python steps.
@@ -48,7 +48,7 @@ Before pushing, check `git status` doesn't list `backend/data/` (uploaded datase
 2. Set **Root Directory** to `frontend`. Vercel detects Next.js.
 3. Under **Environment Variables**, add `NEXT_PUBLIC_API_URL` = your Render URL from step 2,
    with no trailing slash.
-4. Deploy, then copy the site URL, e.g. `https://csv-reports.vercel.app`.
+4. Deploy, then copy the site URL, e.g. `https://csv-reports-aakash.vercel.app`.
 
 `NEXT_PUBLIC_API_URL` is baked in when the site builds. If you change it later, redeploy
 the frontend.
@@ -57,7 +57,7 @@ the frontend.
 
 In Render, open the service → **Environment**, and set:
 
-- `CORS_ORIGINS` = your Vercel URL, e.g. `https://csv-reports.vercel.app` (comma-separate
+- `CORS_ORIGINS` = your Vercel URL, e.g. `https://csv-reports-aakash.vercel.app` (comma-separate
   several, with no trailing slashes).
 - Optional, so Vercel preview deployments work too: add `CORS_ORIGIN_REGEX` =
   `https://<vercel-project-name>-[a-z0-9-]+-<vercel-team-slug>\.vercel\.app`. Ending with your

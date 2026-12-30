@@ -86,4 +86,4 @@ The first chart in the example uses this [request body](backend/app/schemas/char
 
 The [defaults](backend/app/config.py) allow up to 20 MB per CSV and expire datasets after 24 hours. A repeat upload refreshes the timer. The hosted app splits large uploads into 4 MiB parts and checks the SHA-256 digest before parsing. It refuses expired reads immediately. A daily Vercel job removes expired blobs and abandoned parts. Local development uses disk storage with cleanup on startup and every 30 minutes.
 
-[Open the demo](https://csv-reports.vercel.app/) · [Deployment guide](DEPLOY.md)
+[Open the demo](https://csv-reports-aakash.vercel.app/) · [Deployment guide](DEPLOY.md)

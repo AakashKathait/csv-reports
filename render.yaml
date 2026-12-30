@@ -13,7 +13,7 @@ services:
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
-      # Your Vercel site, e.g. https://csv-reports.vercel.app (comma-separate several)
+      # Your Vercel site, e.g. https://csv-reports-aakash.vercel.app (comma-separate several)
       - key: CORS_ORIGINS
         sync: false
       - key: DATASET_TTL_HOURS
