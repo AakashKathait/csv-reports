@@ -44,6 +44,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+@app.middleware("http")
+async def no_dataset_cache(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/datasets"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 app.include_router(datasets.router)
 app.include_router(health.router)
 

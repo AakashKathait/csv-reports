@@ -44,7 +44,12 @@ def save(dataset_id, df, source):
 
 def fetch(dataset_id, *, renew=False):
     try:
-        obj = sync.get_blob(f"{PREFIX}datasets/{dataset_id}.parquet", access="private")
+        path = f"{PREFIX}datasets/{dataset_id}.parquet"
+        if renew:
+            # Probe the metadata API before download. A GET for an as-yet
+            # missing object can cache a negative result across an upload.
+            sync.head_blob(path)
+        obj = sync.get_blob(path, access="private")
     except BlobNotFoundError:
         return None
     table = pq.read_table(pa.BufferReader(obj.body), use_threads=False)
