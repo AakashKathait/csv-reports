@@ -49,10 +49,10 @@ export const InputForm = () => {
         Try sample sales data
       </button>
       <p className="mt-2 mb-6 text-sm text-muted-foreground" role="status">
-        {busy ? 'Opening dataset… The server may take a minute to wake up.' : 'Explore 48 sample rows. Chart total revenue by month or compare regions.'}
+        {busy ? 'Preparing your dataset…' : 'Explore 48 sample rows. Chart total revenue by month or compare regions.'}
       </p>
       <h2 className='text-lg font-semibold'>Upload CSV</h2>
-      <p className='mt-1 text-sm text-muted-foreground'>Use non-sensitive data only. Anyone with a dataset link can see the uploaded data.</p>
+      <p className='mt-1 text-sm text-muted-foreground'>Up to 20 MB. Use non-sensitive data only. Anyone with a dataset link can see the uploaded data.</p>
       <input
         type="file"
         accept=".csv"

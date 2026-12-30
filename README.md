@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 - **Skip duplicate uploads.** On HTTPS or localhost, the [browser client](frontend/lib/api.ts) checks the file’s SHA-256 digest with the API. A cache hit returns the existing dataset and refreshes its expiry. The server also checks uploaded bytes.
-- **Reuse the parsed data.** The [dataset service](backend/app/services/utils.py) stores Parquet and metadata on the API server. You can change a chart without uploading or parsing the CSV again.
+- **Reuse the parsed data.** The [dataset service](backend/app/services/utils.py) stores the parsed table and metadata in private Vercel Blob in production or on disk locally. You can change a chart without uploading or parsing the CSV again.
 - **Trace the result.** The [chart builder](backend/app/services/charts.py) returns the transformations alongside the figure. It supports bar, line, area, scatter, pie, histogram, box, violin and heatmap charts.
 - **Limit browser work.** Large unaggregated plots use a reproducible sample of up to 100,000 rows. Check the reported steps for sampling before interpreting a chart. Each facet field can have at most 30 distinct values.
 
@@ -84,6 +84,6 @@ The first chart in the example uses this [request body](backend/app/schemas/char
 
 **Use sample or non-sensitive files.** The API has no per-user access control. Anyone who can reach it and knows a dataset ID can request its data. Browser origin settings alone do not restrict access to the API.
 
-The [defaults](backend/app/config.py) allow uploads up to 20 MB and expire datasets after 24 hours. The server checks for expired files at startup and every 30 minutes. Reusing a cached file restarts the timer. The Docker command above uses temporary storage, so removing the container also removes its datasets.
+The [defaults](backend/app/config.py) allow up to 20 MB per CSV and expire datasets after 24 hours. A repeat upload refreshes the timer. The hosted app splits large uploads into 4 MiB parts and checks the SHA-256 digest before parsing. It refuses expired reads immediately. A daily Vercel job removes expired blobs and abandoned parts. Local development uses disk storage with cleanup on startup and every 30 minutes.
 
-For hosting, keep the API on a single instance with local storage. See [DEPLOY.md](DEPLOY.md) for Render, Vercel, allowed origins and configuration.
+[Open the demo](https://csv-reports.vercel.app/) · [Deployment guide](DEPLOY.md)

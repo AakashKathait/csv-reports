@@ -51,7 +51,7 @@ const Preview = () => {
       <h1 className="mt-3 text-3xl font-semibold">Your dataset</h1>
       <p className="mt-1 text-muted-foreground">
         Check the data looks right, then turn it into a chart.
-        {meta && ` This upload is temporary and gets deleted automatically on ${formatExpiry(meta.expires_at)}.`}
+        {meta && ` This upload expires on ${formatExpiry(meta.expires_at)}.`}
       </p>
 
       {!error && (

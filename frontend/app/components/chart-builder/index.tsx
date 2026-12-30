@@ -189,7 +189,7 @@ export function ChartBuilder() {
       <p className="mt-1 text-muted-foreground print:hidden">
         {columns
           ? `${rowCount.toLocaleString()} rows · ${columns.length} columns. The chart updates as you change options.` +
-            (expiresAt ? ` This upload is deleted automatically on ${formatExpiry(expiresAt)}.` : '')
+            (expiresAt ? ` This upload expires on ${formatExpiry(expiresAt)}.` : '')
           : 'Loading columns…'}
       </p>
 

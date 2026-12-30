@@ -1,6 +1,13 @@
 import type { Data, Layout } from 'plotly.js-dist-min';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+// The original portfolio URL belongs to a separate Vercel account with
+// an older build-time API setting. Keep its published résumé link working.
+const originalDemo = typeof window !== 'undefined' && window.location.hostname === 'csv-reports.vercel.app';
+const API_URL = originalDemo
+  ? 'https://csv-reports-api-aakash.vercel.app'
+  : process.env.NEXT_PUBLIC_API_URL;
+const partSize = 4 * 1024 * 1024;
+const useParts = originalDemo || API_URL === '/report-api' || process.env.NEXT_PUBLIC_CHUNK_UPLOADS === 'true';
 
 const sha256 = async (file: File): Promise<string | null> => {
     // crypto.subtle only exists on https or localhost; without it the
@@ -11,24 +18,33 @@ const sha256 = async (file: File): Promise<string | null> => {
 }
 
 export const getDataframe = async (file: File) => {
-    const hash = await sha256(file);
-    if (hash) {
-        const cached = await fetch(`${API_URL}/datasets/lookup?sha256=${hash}`);
-        if (cached.ok) {
-            return cached.json();
-        }
-    }
+  if (useParts && file.size > partSize * 5) {
+    throw new Error('Select a CSV of 20 MB or less.');
+  }
+  const hash = await sha256(file);
+  if (hash) {
+    const cached = await fetch(`${API_URL}/datasets/lookup?sha256=${hash}`, { cache: 'no-store' });
+    if (cached.ok) return cached.json();
+  }
 
+  // A single Vercel Function request must fit in 4.5 MB, including form fields.
+  const split = useParts && file.size > partSize;
+  if (split && !hash) throw new Error('Open this site over HTTPS to upload large files.');
+  const count = split ? Math.ceil(file.size / partSize) : 1;
+  const upload = split ? crypto.randomUUID().replaceAll('-', '') : '';
+  for (let index = 0; index < count; index++) {
     const formData = new FormData();
-    formData.append('file', file);
-    const response = await fetch(`${API_URL}/datasets`, {
-    method: 'POST',
-    body: formData,
+    const part = split ? file.slice(index * partSize, (index + 1) * partSize) : file;
+    formData.append('file', part, file.name);
+    const suffix = split ? `/parts/${upload}?index=${index}&count=${count}&digest=${hash}` : '';
+    const response = await fetch(`${API_URL}/datasets${suffix}`, {
+      method: 'POST',
+      body: formData,
     });
-    if (!response.ok) {
-        throw new Error(await errorMessage(response));
-    }
-    return response.json();
+    if (!response.ok) throw new Error(await errorMessage(response));
+    if (index === count - 1) return response.json();
+  }
+  throw new Error('Could not complete the upload. Please try again.');
 }
 
 export async function getPreview(id: string, limit = 20) {

@@ -1,17 +1,22 @@
-# Deploying Custom Reports
+# Deploying CSV Reports
 
-The app has two parts, hosted separately:
+## Production on Vercel
 
-| Part | Folder | Host | What it does |
-|---|---|---|---|
-| Frontend | `frontend/` | Vercel | The Next.js site people open in the browser |
-| Backend | `backend/` | Render (free plan, Docker) | The FastAPI + pandas + plotly API that reads CSVs and builds charts |
+Import this repository as two projects. Both deploy from `main`. No external keep-alive job is required.
 
-The browser talks to the backend directly, so the frontend needs the backend's URL
-(`NEXT_PUBLIC_API_URL`), and the backend needs to allow the frontend's URL (`CORS_ORIGINS`).
+1. **API** — Choose the FastAPI preset and `backend/` root. Connect a dedicated **private** Blob store in the function region. Give the API access via the Vercel storage integration. Keep all storage credentials server-side. Use separate stores for untrusted previews or disable their access to production data.
+2. **Origins** — Set `CORS_ORIGINS` on the API to the comma-separated list of allowed frontend origins without trailing slashes. The public demos use `https://csv-reports.vercel.app` and `https://csv-reports-aakash.vercel.app`.
+3. **Cleanup** — Set a high-entropy `CRON_SECRET` for API production. The daily job in `backend/vercel.json` calls `/internal/cleanup` with a bearer token. It removes expired data and incomplete uploads older than an hour. The default access period is 24 hours from upload or reuse. Physical deletion follows at the next successful sweep. Direct access without authorization should return 403.
+4. **Web** — Choose the Next.js preset and `frontend/` root. Set `NEXT_PUBLIC_API_URL` to the API origin and `NEXT_PUBLIC_CHUNK_UPLOADS=true`, then build. The primary deployment uses `/report-api` as a same-origin prefix. Its Vercel project rewrite maps `^/report-api/(datasets(?:/.*)?)$` to `https://csv-reports-api-aakash.vercel.app/$1`. The original demo uses the same API directly. Use the origin option for new deployments.
+5. **Verify** — Open `/health`, upload a sample CSV, preview it and generate a chart. Repeat with a file over 4.5 MB to exercise multiple requests. Upload the same file again to check reuse. Export a PDF and confirm it includes the chart and Python steps.
 
-You need accounts on GitHub, [Render](https://render.com), [Vercel](https://vercel.com)
-and [cron-job.org](https://cron-job.org) (for keeping the backend awake).
+Uploads are for non-sensitive sample data. The store is private, but the application allows anyone with a dataset link to read that dataset. During migration, files from the old host must be uploaded again. No existing uploads are copied.
+
+The API tests use a mock store. Install the API requirements, then run `python -m unittest discover tests` from `backend/`.
+
+## Optional single-instance Docker deployment
+
+The following instructions apply only to the legacy disk-backed setup. Use its API URL and turn off chunk uploads for that setup.
 
 ## 1. Put the code on GitHub
 
@@ -61,13 +66,7 @@ In Render, open the service → **Environment**, and set:
 
 Save; Render redeploys the backend.
 
-## 5. Keep the backend awake
-
-Render's free plan sleeps after 15 minutes without requests, and waking takes 30–60 seconds.
-In cron-job.org, create a job that sends `GET <render-url>/health` **every 10 minutes**
-(15 is too close to the sleep timer). This also keeps the expired-upload cleanup running.
-
-## 6. Check it works
+## 5. Check it works
 
 Open the Vercel site, upload a CSV, open the chart builder, and change a few options.
 If the upload fails, open the browser's developer console:
@@ -76,7 +75,7 @@ If the upload fails, open the browser's developer console:
   (check `https`, no trailing slash).
 - **Request to `localhost:8000`:** `NEXT_PUBLIC_API_URL` wasn't set when Vercel built
   the site. Set it and redeploy.
-- **Slow first request:** the backend was asleep. Check the cron job.
+- **Slow first request:** the backend was asleep. Check whether the host has scaled to zero.
 
 ## Backend settings
 
