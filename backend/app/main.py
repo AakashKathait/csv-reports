@@ -1,9 +1,11 @@
 import asyncio
 import logging
+import os
+import secrets
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from app.config import CLEANUP_INTERVAL_MINUTES, CORS_ORIGIN_REGEX, CORS_ORIGINS
+from app.config import USE_BLOB, CLEANUP_INTERVAL_MINUTES, CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.router import datasets, health
 from app.services.utils import delete_expired
 
@@ -25,12 +27,15 @@ async def delete_expired_forever():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if USE_BLOB:
+        yield
+        return
     cleanup = asyncio.create_task(delete_expired_forever())
     yield
     cleanup.cancel()
 
 
-app =FastAPI(title="CSV Reports API", lifespan=lifespan)
+app = FastAPI(title="CSV Reports API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -41,3 +46,14 @@ app.add_middleware(
 )
 app.include_router(datasets.router)
 app.include_router(health.router)
+
+
+@app.get("/internal/cleanup", include_in_schema=False)
+def remove_expired(authorization: str = Header(default="")):
+    secret = os.getenv("CRON_SECRET")
+    if not USE_BLOB or not secret or not secrets.compare_digest(
+        authorization.encode(), f"Bearer {secret}".encode()
+    ):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    from app.services.private_store import cleanup
+    return {"removed": cleanup()}

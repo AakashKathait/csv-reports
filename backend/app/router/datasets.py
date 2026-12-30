@@ -15,8 +15,11 @@ from app.services.utils import (
     touch,
 )
 from app.services.charts import ChartError, build_chart
-from app.config import DATA_DIR, DATASET_TTL_HOURS, MAX_UPLOAD_MB
+from app.config import USE_BLOB, DATA_DIR, DATASET_TTL_HOURS, MAX_UPLOAD_MB
 from app.schemas.charts import ChartRequest
+
+if USE_BLOB:
+    from app.services import private_store
 
 router = APIRouter(
     prefix="/datasets",
@@ -32,7 +35,14 @@ NOT_FOUND = (
 
 def load_dataset(dataset_id: str) -> tuple[pd.DataFrame, dict]:
     # IDs are 32 hex chars; anything else (e.g. "..") must not reach the filesystem
-    meta = load_meta(dataset_id) if re.fullmatch(r"[0-9a-f]{32}", dataset_id) else None
+    if not re.fullmatch(r"[0-9a-f]{32}", dataset_id):
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    if USE_BLOB:
+        data = private_store.fetch(dataset_id)
+        if data is None:
+            raise HTTPException(status_code=404, detail=NOT_FOUND)
+        return data
+    meta = load_meta(dataset_id)
     if meta is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return pd.read_parquet(DATA_DIR / dataset_id / "data.parquet"), meta
@@ -42,6 +52,11 @@ def load_dataset(dataset_id: str) -> tuple[pd.DataFrame, dict]:
 def lookup(sha256: str = Query(..., pattern=r"^[0-9a-f]{64}$")):
     """Lets the client skip uploading a file the server already has."""
     dataset_id = dataset_id_for(sha256)
+    if USE_BLOB:
+        result = private_store.fetch(dataset_id, renew=True)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Dataset not found")
+        return result
     meta = load_meta(dataset_id)
     if meta is None or not is_current(meta):
         raise HTTPException(status_code=404, detail="Dataset not found")
@@ -58,8 +73,29 @@ def upload_csv(file: UploadFile = File(...)):
             status_code=413,
             detail=f"That file is over the {MAX_UPLOAD_MB:g} MB limit. Try a smaller CSV, or filter it down first.",
         )
+    return parse_upload(content, file.filename)
+
+
+@router.post("/parts/{upload}")
+def upload_part(
+    upload: str,
+    index: int = Query(ge=0, le=4),
+    count: int = Query(ge=2, le=5),
+    digest: str = Query(pattern=r"^[0-9a-f]{64}$"),
+    file: UploadFile = File(...),
+):
+    if not USE_BLOB or not re.fullmatch(r"[0-9a-f]{32}", upload):
+        raise HTTPException(400, "Invalid upload")
+    data = file.file.read(private_store.PART_SIZE + 1)
+    content = private_store.receive_part(upload, index, count, digest, data)
+    if content is None:
+        return {"received": index}
+    return parse_upload(content, file.filename)
+
+
+def parse_upload(content, filename):
     dataset_id = dataset_id_for(file_sha256(content))
-    meta = load_meta(dataset_id)
+    meta = None if USE_BLOB else load_meta(dataset_id)
     if meta is not None and is_current(meta):
         return touch(dataset_id, meta)
 
@@ -67,7 +103,9 @@ def upload_csv(file: UploadFile = File(...)):
         df, source = read_csv(io.BytesIO(content))
     except (pd.errors.EmptyDataError, pd.errors.ParserError) as e:
         raise HTTPException(status_code=400, detail=f"Couldn't read this file as a CSV: {e}")
-    source["filename"] = file.filename
+    source["filename"] = filename
+    if USE_BLOB:
+        return private_store.save(dataset_id, df, source)
     return save_dataset(dataset_id, df, source)
 
 @router.get("/{dataset_id}/preview")

@@ -24,3 +24,7 @@ CORS_ORIGINS = [
 # Optional regex for origins that change per deploy, such as Vercel previews:
 # https://your-project(-[a-z0-9-]+)?\.vercel\.app
 CORS_ORIGIN_REGEX = os.environ.get("CORS_ORIGIN_REGEX") or None
+
+# Vercel Functions have no shared writable disk. Fail closed if storage
+# credentials are missing, rather than writing personal data to /tmp.
+USE_BLOB = os.environ.get("VERCEL") == "1"
